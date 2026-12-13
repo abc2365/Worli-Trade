@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Worli-Trade</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Worli">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -120,7 +126,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 #profileBtn .avatar{width:20px;height:20px;border-radius:50%;background:#333;display:grid;place-items:center;font-size:10px;overflow:hidden}
 #profileBtn .avatar img{width:100%;height:100%;object-fit:cover}
 
-/* MOBİL EKRAN DÜZELTMESİ: Al-Sat Panelini Gizleme, Ekrana Sığdır */
+/* MOBİL AL-SAT PANELİ KUSURSUZ DÜZELTME */
 @media(max-width:860px){
   .wlb{display:block}
   #wl{position:absolute;right:0;top:0;bottom:0;z-index:20;transform:translateX(102%);transition:transform .3s;width:min(280px,86vw)}
@@ -128,13 +134,29 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
   .price{margin-left:0}
   .brand b{display:none}
   #toasts{top:auto;bottom:calc(70px + env(safe-area-inset-bottom,0px))}
-  /* Al sat paneli mobilde alta yatay yayılır */
-  #trade-panel{left:10px;right:10px;top:auto;bottom:10px;min-width:0;flex-direction:row;align-items:center;justify-content:space-between;padding:8px;gap:4px}
-  #trade-panel .tp-title{display:none}
-  #trade-panel .tp-balance{font-size:12px;flex:1;text-align:center}
-  #trade-panel .tp-row{flex:0;gap:4px}
-  #trade-panel input{width:50px;padding:4px}
-  #trade-panel .tp-info{display:none}
+  
+  #trade-panel {
+    left: 10px;
+    right: 10px;
+    top: auto;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    min-width: 0;
+    display: flex; 
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    gap: 6px;
+    z-index: 999; 
+    background: rgba(10, 10, 10, 0.95); 
+  }
+  #trade-panel .tp-title { display: none; }
+  #trade-panel .tp-balance { font-size: 13px; flex: 1; text-align: left; font-weight: bold; }
+  #trade-panel .tp-row { flex: 0; display: flex; gap: 6px; }
+  #trade-panel input { width: 55px; padding: 6px; font-size: 12px; text-align: center; }
+  #trade-panel .tp-buy, #trade-panel .tp-sell { padding: 8px 12px; font-size: 13px; }
+  #trade-panel .tp-info { display: none; }
+  #trade-panel .tp-close { display: none; }
 }
 @media(max-width:600px){
   .top{padding:4px 6px;gap:4px}
@@ -178,7 +200,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
   </header>
   <div class="mid">
     <nav class="tools" id="tools">
-      <!-- TradingView Tarzı SVG İkonlar -->
       <button data-t="cursor" class="on" title="İmleç (Crosshair)">
         <svg viewBox="0 0 24 24"><path d="M12 4v16m-8-8h16M12 2a2 2 0 100 4 2 2 0 000-4zM12 18a2 2 0 100 4 2 2 0 000-4zM2 12a2 2 0 104 0 2 2 0 00-4 0zM18 12a2 2 0 104 0 2 2 0 00-4 0z"/></svg>
       </button>
@@ -382,46 +403,9 @@ function connect(){const gen=wsGen;gotMsg=false;try{ws=new WebSocket(WSH[hi%2]+s
 function onKline(k){const n=cs.length;if(!n)return;const l=cs[n-1];let isNew=false;if(l.t===k.t)cs[n-1]=k;else if(k.t>l.t){l.x=true;cs.push(k);isNew=true;if(view.right>=n-1+3){view.right++;view.targetRight++}}updateHead();checkPending();if(isNew&&$('#auto').checked)runCalc(true);updateTradePanel();redraw()}
 function updateHead(){if(!cs.length)return;const c=cs[cs.length-1].c;$('#px').textContent=fmt(c);if(ref24){const p=(c/ref24-1)*100;$('#chg').innerHTML=`<span class="arrow ${p>=0?'up':'dn'}">${p>=0?'▲':'▼'} ${Math.abs(p).toFixed(2)}%</span>`}}
 async function ensureHistory(){const key=sym+'|'+tf;if(histDone===key||!cs.length)return;const my3=loadGen;let all=[],end=cs[0].t-1;for(let k=0;k<4;k++){let k2;try{k2=await get(`/klines?symbol=${sym}&interval=${tf}&limit=1000&endTime=${end}`)}catch(e){break}if(my3!==loadGen)return;if(!k2.length)break;all=k2.concat(all);end=k2[0][0]-1;if(k2.length<1000)break}if(my3!==loadGen)return;const first=cs[0].t,old=all.filter(x=>x[0]<first).map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5],x:true,tb:+x[9],nt:+x[8]}));if(old.length){cs=old.concat(cs);view.right+=old.length;view.targetRight+=old.length;modelCache={}}histDone=key;redraw()}
-async function loadCtx(my){const mk=async s2=>{if(s2===sym)return new Map(cs.map(c=>[c.t,c.c]));try{const k=await get(`/klines?symbol=${s2}&interval=${tf}&limit=1000`);return new Map(k.map(x=>[x[0],+x[4]]))}catch(e){return null}};const fng=(async()=>{try{const     r=await timed('https://api.alternative.me/fng/?limit=1000&format=json',9000);if(!r.ok)throw 0;const j=await r.json();return new Map(j.data.map(d=>[Math.floor(+d.timestamp/86400),+d.value]))}catch(e){return null}})();
-  const fund=(async()=>{if(!sym.endsWith('USDT'))return null;try{const r=await timed(`https://fapi.binance.com/fapi/v1/fundingRate?symbol=${sym}&limit=1000`,9000);if(!r.ok)throw 0;const j=await r.json();return Array.isArray(j)&&j.length?j.map(x=>({t:+x.fundingTime,r:+x.fundingRate})).sort((a,b)=>a.t-b.t):null}catch(e){return null}})();
-  const [btc,eur,gold,fg,fd]=await Promise.all([mk('BTCUSDT'),mk('EURUSDT'),mk('PAXGUSDT'),fng,fund]);
-  if(my!==loadGen)return;
-  ctx={btc,eur,gold,fng:fg,fund:fd};modelCache={};
-}
-
-/* ===== GELİŞMİŞ YAPAY ZEKA MOTORU (ZEKA FİLTRELERİ EKLENDİ) ===== */
+async function loadCtx(my){const mk=async s2=>{if(s2===sym)return new Map(cs.map(c=>[c.t,c.c]));try{const k=await get(`/klines?symbol=${s2}&interval=${tf}&limit=1000`);return new Map(k.map(x=>[x[0],+x[4]]))}catch(e){return null}};const fng=(async()=>{try{const r=await timed('https://api.alternative.me/fng/?limit=1000&format=json',9000);if(!r.ok)throw 0;const j=await r.json();return new Map(j.data.map(d=>[Math.floor(+d.timestamp/86400),+d.value]))}catch(e){return null}})();const fund=(async()=>{if(!sym.endsWith('USDT'))return null;try{const r=await timed(`https://fapi.binance.com/fapi/v1/fundingRate?symbol=${sym}&limit=1000`,9000);if(!r.ok)throw 0;const j=await r.json();return Array.isArray(j)&&j.length?j.map(x=>({t:+x.fundingTime,r:+x.fundingRate})).sort((a,b)=>a.t-b.t):null}catch(e){return null}})();const [btc,eur,gold,fg,fd]=await Promise.all([mk('BTCUSDT'),mk('EURUSDT'),mk('PAXGUSDT'),fng,fund]);if(my!==loadGen)return;ctx={btc,eur,gold,fng:fg,fund:fd};modelCache={};}
 const FN=['Son mum getirisi','3 mumluk getiri','10 mumluk getiri','RSI','MACD','EMA 9/21 farkı','Bollinger konumu','Volatilite','Hacim artışı','Mum gövdesi','Üst fitil','Alt fitil','50 mumluk konum','Üst zaman dilimi trendi','Üst zaman dilimi RSI','Mum serisi','Bitcoin (1 mum)','Bitcoin 10 mumluk getiri','Dolar gücü (EUR/USD ters)','Altın 10 mumluk getiri','Korku-açgözlülük endeksi','Bitcoin\'e göre güç','Alıcı baskısı (son mum)','Alıcı baskısı (5 mum)','İşlem sayısı artışı','Fonlama oranı (vadeli)','200 EMA Trend Gücü'];
-
-function features(cs,htf,ctx){
-  const n=cs.length,C=cs.map(x=>x.c),O=cs.map(x=>x.o),H=cs.map(x=>x.h),L=cs.map(x=>x.l),V=cs.map(x=>x.v);
-  const r=rsi(C,14),m12=ema(C,12),m26=ema(C,26),mac=m12.map((v,i)=>v-m26[i]),sig=ema(mac,9);
-  const ema200=ema(C,200); // Yeni: 200 EMA
-  const tr=cs.map((x,i)=>i?Math.max(x.h-x.l,Math.abs(x.h-C[i-1]),Math.abs(x.l-C[i-1])):x.h-x.l);
-  const hc=htf.map(x=>x.c),he20=hc.length?ema(hc,20):[],he50=hc.length?ema(hc,50):[],hr=hc.length?rsi(hc,14):[],hstep=TFMS[HT[tf]]||0;
-  const X=Array(n).fill(null);let j=-1,streak=0;
-  for(let i=0;i<n;i++){
-    const d=C[i]>=O[i]?1:-1;streak=i&&(C[i-1]>=O[i-1]?1:-1)===d?streak+d:d;
-    while(htf.length&&j+1<htf.length&&htf[j+1].t+hstep<=cs[i].t+step)j++;
-    if(i<200)continue; // 200 mum olmadan ana trend hesaplanamaz
-    const rg=H[i]-L[i]||1e-9;let ma=0;for(let k=i-19;k<=i;k++)ma+=C[k];ma/=20;let sd=0;for(let k=i-19;k<=i;k++)sd+=(C[k]-ma)**2;sd=Math.sqrt(sd/20);
-    let atr=0;for(let k=i-13;k<=i;k++)atr+=tr[k];atr/=14;let av=0;for(let k=i-20;k<i;k++)av+=V[k];av/=20;
-    let lo=Infinity,hi2=-Infinity;for(let k=i-49;k<=i;k++){if(L[k]<lo)lo=L[k];if(H[k]>hi2)hi2=H[k]}
-    const hist=mac[i]-sig[i];
-    X[i]=[Math.log(C[i]/C[i-1])*100,Math.log(C[i]/C[i-3])*100,Math.log(C[i]/C[i-10])*100,(r[i]-50)/50,hist/C[i]*100,0,clamp((C[i]-ma)/(sd||1e-9),-3,3),atr/C[i]*100,clamp(Math.log((V[i]+1e-9)/(av+1e-9)),-3,3),(C[i]-O[i])/rg,(H[i]-Math.max(O[i],C[i]))/rg,(Math.min(O[i],C[i])-L[i])/rg,(C[i]-lo)/((hi2-lo)||1e-9)-.5,j>=0?clamp((he20[j]-he50[j])/htf[j].c*100,-10,10):0,j>=0?(hr[j]-50)/50:0,clamp(streak,-5,5)/5];
-  }
-  const e9a=ema(C,9),e21a=ema(C,21);for(let i=200;i<n;i++)X[i][5]=(e9a[i]-e21a[i])/C[i]*100;
-  const al=m=>{if(!m||!m.size)return null;const a=Array(n);let last=null;for(let i=0;i<n;i++){const v=m.get(cs[i].t);if(v!==undefined)last=v;a[i]=last}const f=a.find(v=>v!=null);if(f==null)return null;for(let i=0;i<n;i++)if(a[i]==null)a[i]=f;return a};
-  const fund=ctx.fund;let fj=-1;const B=al(ctx.btc),E=al(ctx.eur),G=al(ctx.gold),lg=(a,i,k)=>a&&a[i-k]>0?Math.log(a[i]/a[i-k])*100:0;
-  for(let i=200;i<n;i++){const dk=Math.floor(cs[i].t/864e5),fk=ctx.fng&&ctx.fng.size?(ctx.fng.has(dk-1)?ctx.fng.get(dk-1):ctx.fng.get(dk)):undefined,b10=lg(B,i,10);
-    X[i].push(lg(B,i,1),b10,-lg(E,i,10),lg(G,i,10),fk===undefined?0:(fk-50)/50,Math.log(C[i]/C[i-10])*100-b10);
-    const tbr=k=>{let s2=0,c2=0;for(let q=i-k+1;q<=i;q++){const v=cs[q].v;if(v>0&&cs[q].tb!==undefined&&isFinite(cs[q].tb)){s2+=cs[q].tb/v-.5;c2++}}return c2?s2/c2:0};
-    let nta=0;for(let q=i-20;q<i;q++)nta+=cs[q].nt||0;nta/=20;
-    while(fund&&fj+1<fund.length&&fund[fj+1].t<=cs[i].t+step)fj++;
-    // Yeni: 200 EMA'ya uzaklık (Trend gücü)
-    X[i].push(tbr(1)*4,tbr(5)*4,nta>0&&cs[i].nt>0?clamp(Math.log(cs[i].nt/nta),-3,3):0,fund&&fj>=0?clamp(fund[fj].r*1e4,-10,10):0,(C[i]-ema200[i])/(ema200[i]||1e-9)*100);
-  }
-  return X;
-}
+function features(cs,htf,ctx){const n=cs.length,C=cs.map(x=>x.c),O=cs.map(x=>x.o),H=cs.map(x=>x.h),L=cs.map(x=>x.l),V=cs.map(x=>x.v);const r=rsi(C,14),m12=ema(C,12),m26=ema(C,26),mac=m12.map((v,i)=>v-m26[i]),sig=ema(mac,9);const ema200=ema(C,200);const tr=cs.map((x,i)=>i?Math.max(x.h-x.l,Math.abs(x.h-C[i-1]),Math.abs(x.l-C[i-1])):x.h-x.l);const hc=htf.map(x=>x.c),he20=hc.length?ema(hc,20):[],he50=hc.length?ema(hc,50):[],hr=hc.length?rsi(hc,14):[],hstep=TFMS[HT[tf]]||0;const X=Array(n).fill(null);let j=-1,streak=0;for(let i=0;i<n;i++){const d=C[i]>=O[i]?1:-1;streak=i&&(C[i-1]>=O[i-1]?1:-1)===d?streak+d:d;while(htf.length&&j+1<htf.length&&htf[j+1].t+hstep<=cs[i].t+step)j++;if(i<200)continue;const rg=H[i]-L[i]||1e-9;let ma=0;for(let k=i-19;k<=i;k++)ma+=C[k];ma/=20;let sd=0;for(let k=i-19;k<=i;k++)sd+=(C[k]-ma)**2;sd=Math.sqrt(sd/20);let atr=0;for(let k=i-13;k<=i;k++)atr+=tr[k];atr/=14;let av=0;for(let k=i-20;k<i;k++)av+=V[k];av/=20;let lo=Infinity,hi2=-Infinity;for(let k=i-49;k<=i;k++){if(L[k]<lo)lo=L[k];if(H[k]>hi2)hi2=H[k]}const hist=mac[i]-sig[i];X[i]=[Math.log(C[i]/C[i-1])*100,Math.log(C[i]/C[i-3])*100,Math.log(C[i]/C[i-10])*100,(r[i]-50)/50,hist/C[i]*100,0,clamp((C[i]-ma)/(sd||1e-9),-3,3),atr/C[i]*100,clamp(Math.log((V[i]+1e-9)/(av+1e-9)),-3,3),(C[i]-O[i])/rg,(H[i]-Math.max(O[i],C[i]))/rg,(Math.min(O[i],C[i])-L[i])/rg,(C[i]-lo)/((hi2-lo)||1e-9)-.5,j>=0?clamp((he20[j]-he50[j])/htf[j].c*100,-10,10):0,j>=0?(hr[j]-50)/50:0,clamp(streak,-5,5)/5]}const e9a=ema(C,9),e21a=ema(C,21);for(let i=200;i<n;i++)X[i][5]=(e9a[i]-e21a[i])/C[i]*100;const al=m=>{if(!m||!m.size)return null;const a=Array(n);let last=null;for(let i=0;i<n;i++){const v=m.get(cs[i].t);if(v!==undefined)last=v;a[i]=last}const f=a.find(v=>v!=null);if(f==null)return null;for(let i=0;i<n;i++)if(a[i]==null)a[i]=f;return a};const fund=ctx.fund;let fj=-1;const B=al(ctx.btc),E=al(ctx.eur),G=al(ctx.gold),lg=(a,i,k)=>a&&a[i-k]>0?Math.log(a[i]/a[i-k])*100:0;for(let i=200;i<n;i++){const dk=Math.floor(cs[i].t/864e5),fk=ctx.fng&&ctx.fng.size?(ctx.fng.has(dk-1)?ctx.fng.get(dk-1):ctx.fng.get(dk)):undefined,b10=lg(B,i,10);X[i].push(lg(B,i,1),b10,-lg(E,i,10),lg(G,i,10),fk===undefined?0:(fk-50)/50,Math.log(C[i]/C[i-10])*100-b10);const tbr=k=>{let s2=0,c2=0;for(let q=i-k+1;q<=i;q++){const v=cs[q].v;if(v>0&&cs[q].tb!==undefined&&isFinite(cs[q].tb)){s2+=cs[q].tb/v-.5;c2++}}return c2?s2/c2:0};let nta=0;for(let q=i-20;q<i;q++)nta+=cs[q].nt||0;nta/=20;while(fund&&fj+1<fund.length&&fund[fj+1].t<=cs[i].t+step)fj++;X[i].push(tbr(1)*4,tbr(5)*4,nta>0&&cs[i].nt>0?clamp(Math.log(cs[i].nt/nta),-3,3):0,fund&&fj>=0?clamp(fund[fj].r*1e4,-10,10):0,(C[i]-ema200[i])/(ema200[i]||1e-9)*100)}return X}
 function standardizer(rows){const d=rows[0].length,mu=Array(d).fill(0),sd=Array(d).fill(0);for(const x of rows)for(let j=0;j<d;j++)mu[j]+=x[j];for(let j=0;j<d;j++)mu[j]/=rows.length;for(const x of rows)for(let j=0;j<d;j++)sd[j]+=(x[j]-mu[j])**2;for(let j=0;j<d;j++)sd[j]=Math.sqrt(sd[j]/rows.length)||1;return x=>x.map((v,j)=>clamp((v-mu[j])/sd[j],-4,4))}
 function trainLR(rows,ys,iters=220,lr=.2,l2=.02){const d=rows[0].length,w=Array(d).fill(0);let b=0;const N=rows.length;for(let it=0;it<iters;it++){const gw=Array(d).fill(0);let gb=0;for(let k=0;k<N;k++){const x=rows[k];let z=b;for(let j=0;j<d;j++)z+=w[j]*x[j];const e=1/(1+Math.exp(-z))-ys[k];for(let j=0;j<d;j++)gw[j]+=e*x[j];gb+=e}for(let j=0;j<d;j++)w[j]-=lr*(gw[j]/N+l2*w[j]);b-=lr*gb/N}return{w,b}}
 function trainGB(rows,ys,rounds=70,lr=.12,lam=5){const N=rows.length,d=rows[0].length,th=[];for(let j=0;j<d;j++){const col=rows.map(r=>r[j]).sort((a,b)=>a-b),t=[];for(let k=1;k<10;k++){const v=col[Math.floor(N*k/10)];if(!t.length||v>t[t.length-1])t.push(v)}th.push(t)}const B=rows.map(r=>r.map((v,j)=>{const t=th[j];let b=0;while(b<t.length&&v>t[b])b++;return b}));const pos=ys.reduce((a,b)=>a+b,0),base=Math.log((pos+1)/(N-pos+1)),F=new Float64Array(N).fill(base),trees=[];for(let r=0;r<rounds;r++){const g=new Float64Array(N),h=new Float64Array(N);let G=0,Hs=0;for(let i=0;i<N;i++){const p=1/(1+Math.exp(-F[i]));g[i]=p-ys[i];h[i]=p*(1-p)+1e-6;G+=g[i];Hs+=h[i]}let best=null,bg=1e-9;for(let j=0;j<d;j++){const nb=th[j].length+1,sg=new Float64Array(nb),sh=new Float64Array(nb);for(let i=0;i<N;i++){const b=B[i][j];sg[b]+=g[i];sh[b]+=h[i]}let gl=0,hl=0;for(let b=0;b<nb-1;b++){gl+=sg[b];hl+=sh[b];const gr=G-gl,hr=Hs-hl,gain=gl*gl/(hl+lam)+gr*gr/(hr+lam)-G*G/(Hs+lam);if(gain>bg){bg=gain;best={j,b,vl:-gl/(hl+lam),vr:-gr/(hr+lam)}}}}if(!best)break;trees.push({j:best.j,v:th[best.j][best.b],vl:best.vl,vr:best.vr});for(let i=0;i<N;i++)F[i]+=lr*(B[i][best.j]<=best.b?best.vl:best.vr)}return{base,trees,lr}}
@@ -433,36 +417,7 @@ function fitPlatt(zs,ys){let a=1,b=0;const N=zs.length;for(let it=0;it<300;it++)
 const calP=(pl,z)=>1/(1+Math.exp(-(pl.a*z+pl.b)));
 function buildModel(H){const n=cs.length,lc=cs[n-1].x?n-1:n-2,csz=[ctx.btc,ctx.eur,ctx.gold,ctx.fng].map(m=>m?m.size:0).join(',')+','+(ctx.fund?ctx.fund.length:0),key=`${sym}|${tf}|${H}|${cs[lc].t}|${n}|${htf.length}|${csz}`;if(modelCache[H]&&modelCache[H].key===key)return modelCache[H];const X=features(cs,htf,ctx),idx=[];for(let i=200;i<=lc-H;i++)idx.push(i);if(idx.length<250)return null;const y=i=>H===1?(cs[i+1].c>=cs[i+1].o?1:0):(cs[i+H].c>cs[i].c?1:0),a=Math.floor(idx.length*.6),b2=Math.floor(idx.length*.8),trI=idx.slice(0,a),caI=idx.slice(a,b2),teI=idx.slice(b2);const st=standardizer(trI.map(i=>X[i])),M1=ensTrain(trI.map(i=>st(X[i])),trI.map(y));const pl=fitPlatt(caI.map(i=>ensZ(M1,st(X[i]))),caI.map(y));const baseUp=trI.reduce((s2,i)=>s2+y(i),0)/trI.length,baseDir=baseUp>=.5?1:0;let ok=0,bOk=0;const te=teI.map(i=>{const p=calP(pl,ensZ(M1,st(X[i]))),yy=y(i);if((p>=.5?1:0)===yy)ok++;if(baseDir===yy)bOk++;return{p,yy}});const tier=p=>{const c=Math.max(p,1-p);return c>=.57?'güçlü':c>=.53?'zayıf':'belirsiz'};const tally=t=>{const a2=te.filter(q=>tier(q.p)===t);return{n:a2.length,acc:a2.length?a2.filter(q=>(q.p>=.5?1:0)===q.yy).length/a2.length:0}};const tbl=[.55,.58,.62,.66].map(th=>{const a2=te.filter(q=>Math.max(q.p,1-q.p)>=th);return{th,n:a2.length,acc:a2.length?a2.filter(q=>(q.p>=.5?1:0)===q.yy).length/a2.length:0}});const ev={n:te.length,acc:ok/te.length,base:bOk/te.length,strong:tally('güçlü'),weak:tally('zayıf'),tbl,te};const stF=standardizer(idx.map(i=>X[i])),MF=ensTrain(idx.map(i=>stF(X[i])),idx.map(y));return modelCache[H]={key,lc,X,st:stF,m:MF,pl,ev}}
 const relLvl=ev=>{const z=(ev.acc-.5)/Math.sqrt(.25/ev.n);return ev.n>=60&&z>=1.64&&ev.acc>ev.base+.02?2:ev.n>=60&&z>=1&&ev.acc>ev.base?1:0},SHR=[.35,.6,1],LVT=['kanıtlanmamış','ön kanıt','kanıtlı'];
-
-function predict(noMid){
-  const n=cs.length;if(n<500)return{err:`Analiz için en az 500 mum gerekir (şu an ${n}).`};
-  const M=buildModel(1);if(!M)return{err:'Bu çift için yeterli geçmiş veri yok.'};
-  const x=M.st(M.X[M.lc]),z=ensZ(M.m,x),ev=M.ev,lvl=relLvl(ev),reliable=lvl>=1;
-  let pUp=.5+(clamp(calP(M.pl,z),.2,.8)-.5)*SHR[lvl];
-  
-  // === YENİ ZEKA FİLTRESİ: Trende Ters Düşmeyi Engelleme ===
-  const currentPrice=cs[M.lc].c;
-  const ema200val=ema(cs.map(c=>c.c),200)[M.lc];
-  const isMajorUptrend=currentPrice>ema200val;
-  const isMajorDowntrend=currentPrice<ema200val;
-  let up=pUp>=.5,conf=up?pUp:1-pUp;
-
-  if(isMajorUptrend && !up && pUp<0.55){ pUp=0.5+(pUp-0.5)*0.3; up=pUp>=0.5; conf=up?pUp:1-pUp; }
-  if(isMajorDowntrend && up && pUp<0.55){ pUp=0.5+(pUp-0.5)*0.3; up=pUp>=0.5; conf=up?pUp:1-pUp; }
-
-  let tierN='belirsiz';
-  if(conf>=0.60&&reliable)tierN='güçlü';
-  else if(conf>=0.54&&reliable)tierN='zayıf';
-  else tierN='belirsiz'; // Emin değilse belirsiz kalır
-
-  const bucket=ev.te.filter(q=>(q.p>=.5)===up&&Math.abs(Math.max(q.p,1-q.p)-conf)<=.03),bAcc=bucket.length?bucket.filter(q=>(q.p>=.5?1:0)===q.yy).length/bucket.length:null;
-  const contrib=x.map((v,j)=>({name:FN[j],v:M.m.lr.w[j]*v})).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).slice(0,3).map(c=>`${c.name} (${c.v>=0?'yükseliş':'düşüş'} yönünde)`);
-  const fm=cs.length>M.lc+1,o=fm?cs[M.lc+1].o:cs[M.lc].c,sl=cs.slice(M.lc-59,M.lc+1),mv=median(sl.map(q=>Math.abs(q.c-q.o)/q.o)),cl=up?o*(1+mv):o*(1-mv);
-  let mid=null;const H2=12,M2=noMid?null:buildModel(H2);
-  if(M2){const x2=M2.st(M2.X[M2.lc]),l2=relLvl(M2.ev),r2=l2>=1,p2=.5+(clamp(calP(M2.pl,ensZ(M2.m,x2)),.2,.8)-.5)*SHR[l2],u2=p2>=.5,c2=u2?p2:1-p2;mid={H:H2,up:u2,p:c2,tier:c2>=.57?'güçlü':c2>=.53?'zayıf':'belirsiz',ev:M2.ev,reliable:r2,lvl:l2}}
-  return{up,p:conf,pUp,tier:tierN,o,c:cl,t:cs[M.lc].t+step,ev,reliable,lvl,contrib,forming:fm,bucketN:bucket.length,bucketAcc:bAcc,lc:M.lc,mid}
-}
-
+function predict(noMid){const n=cs.length;if(n<500)return{err:`Analiz için en az 500 mum gerekir (şu an ${n}).`};const M=buildModel(1);if(!M)return{err:'Bu çift için yeterli geçmiş veri yok.'};const x=M.st(M.X[M.lc]),z=ensZ(M.m,x),ev=M.ev,lvl=relLvl(ev),reliable=lvl>=1;let pUp=.5+(clamp(calP(M.pl,z),.2,.8)-.5)*SHR[lvl];const currentPrice=cs[M.lc].c;const ema200val=ema(cs.map(c=>c.c),200)[M.lc];const isMajorUptrend=currentPrice>ema200val;const isMajorDowntrend=currentPrice<ema200val;let up=pUp>=.5,conf=up?pUp:1-pUp;if(isMajorUptrend && !up && pUp<0.55){ pUp=0.5+(pUp-0.5)*0.3; up=pUp>=0.5; conf=up?pUp:1-pUp; }if(isMajorDowntrend && up && pUp<0.55){ pUp=0.5+(pUp-0.5)*0.3; up=pUp>=0.5; conf=up?pUp:1-pUp; }let tierN='belirsiz';if(conf>=0.60&&reliable)tierN='güçlü';else if(conf>=0.54&&reliable)tierN='zayıf';else tierN='belirsiz';const bucket=ev.te.filter(q=>(q.p>=.5)===up&&Math.abs(Math.max(q.p,1-q.p)-conf)<=.03),bAcc=bucket.length?bucket.filter(q=>(q.p>=.5?1:0)===q.yy).length/bucket.length:null;const contrib=x.map((v,j)=>({name:FN[j],v:M.m.lr.w[j]*v})).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).slice(0,3).map(c=>`${c.name} (${c.v>=0?'yükseliş':'düşüş'} yönünde)`);const fm=cs.length>M.lc+1,o=fm?cs[M.lc+1].o:cs[M.lc].c,sl=cs.slice(M.lc-59,M.lc+1),mv=median(sl.map(q=>Math.abs(q.c-q.o)/q.o)),cl=up?o*(1+mv):o*(1-mv);let mid=null;const H2=12,M2=noMid?null:buildModel(H2);if(M2){const x2=M2.st(M2.X[M2.lc]),l2=relLvl(M2.ev),r2=l2>=1,p2=.5+(clamp(calP(M2.pl,ensZ(M2.m,x2)),.2,.8)-.5)*SHR[l2],u2=p2>=.5,c2=u2?p2:1-p2;mid={H:H2,up:u2,p:c2,tier:c2>=.57?'güçlü':c2>=.53?'zayıf':'belirsiz',ev:M2.ev,reliable:r2,lvl:l2}}return{up,p:conf,pUp,tier:tierN,o,c:cl,t:cs[M.lc].t+step,ev,reliable,lvl,contrib,forming:fm,bucketN:bucket.length,bucketAcc:bAcc,lc:M.lc,mid}}
 function checkPending(){if(!pending)return;const n=cs.length;if(!n)return;const last=cs[n-1];if(last.t<pending.t)return;let target=null;if(last.t===pending.t)target=last;else if(n>=2&&cs[n-2].t===pending.t)target=cs[n-2];if(!target||!target.x)return;const real=target.c>=target.o,ok=real===pending.up;stats.total++;if(ok)stats.ok++;if(pending.tier!=='belirsiz'){stats.sTotal++;if(ok)stats.sOk++}ls.set('wb_stats',JSON.stringify(stats));toast('Önceki tahmin',`<span class="${ok?'up':'dn'}">${ok?'✓ Doğru çıktı':'✗ Yanlış çıktı'}</span> · mum ${real?'yükseldi':'düştü'} (${pending.tier})`);if(ghost&&ghost.t===pending.t)ghost=null;pending=null;showAcc();redraw()}
 function showAcc(){$('#acc').textContent=stats.total?`Canlı doğruluk: ${stats.ok}/${stats.total} (%${Math.round(stats.ok/stats.total*100)})${stats.sTotal?` · net sinyal ${stats.sOk}/${stats.sTotal}`:''}`:''}
 const humanDur=ms=>{const m=ms/6e4;return m<60?Math.round(m)+' dk':m<1440?(Math.round(m/6)/10)+' saat':(Math.round(m/144)/10)+' gün'};
@@ -590,6 +545,15 @@ scanTimer=setInterval(()=>{if(plog.some(e=>e.res==null))resolveAll()},20000);
 setTimeout(resolveAll,4000);
 showAcc();updateProfileBtn();refreshWL();load();
 setTimeout(()=>{const sp=$('#splash');if(sp){sp.classList.add('hide');setTimeout(()=>sp.remove(),1300)}},2000);
+
+// PWA Service Worker Kaydı (Uygulama olarak indirme ve çevrimdışı çalışma için)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(reg => console.log('Service Worker çalışıyor!'))
+      .catch(err => console.log('Service Worker hatası:', err));
+  });
+}
 </script>
 </body>
 </html>
